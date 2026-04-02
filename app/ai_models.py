@@ -1,7 +1,9 @@
+import os
 import numpy as np
 import pandas as pd
 from sklearn.ensemble import RandomForestClassifier
 from sklearn.linear_model import LinearRegression
+from .gemini_client import enhance_with_gemini
 
 def generate_synthetic_data(n=1000):
     np.random.seed(0)
@@ -70,4 +72,15 @@ def analyze_input(models, features):
     predicted_yield = float(models["yield_reg"].predict(X)[0])
     irrigation = irrigation_advice(features)
     weather = weather_insights(features)
-    return {"recommended_crop": crop, "crop_probs": probs, "predicted_yield": round(predicted_yield, 2), "irrigation_advice": irrigation, "weather_insights": weather}
+    result = {"recommended_crop": crop, "crop_probs": probs, "predicted_yield": round(predicted_yield, 2), "irrigation_advice": irrigation, "weather_insights": weather}
+
+    # If a Gemini API key is present in environment, call enhancement placeholder.
+    api_key = os.environ.get('GEMINI_API_KEY')
+    if api_key:
+        try:
+            result = enhance_with_gemini(api_key, features, result)
+        except Exception:
+            # fail-safe: return baseline result if enhancement fails
+            pass
+
+    return result

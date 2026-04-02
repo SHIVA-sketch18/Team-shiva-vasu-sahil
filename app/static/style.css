@@ -23,7 +23,7 @@ label{flex:1;display:flex;flex-direction:column;font-size:13px;color:#334155}
 input{margin-top:6px;padding:10px;border:1px solid #e6eef2;border-radius:8px;font-size:14px}
 .actions{display:flex;gap:10px;margin-top:12px}
 .primary{background:linear-gradient(90deg,var(--accent),#4bbf4f);color:white;border:none;padding:10px 14px;border-radius:8px;cursor:pointer;box-shadow:0 6px 18px rgba(46,160,67,0.12)}
-.ghost{background:transparent;border:1px solid rgba(11,84,21,0.06);padding:10px 14px;border-radius:8px;cursor:pointer;color:var(--soil)}
+.ghost{background:transparent;border:1px solid rgba(46,160,67,0.18);padding:10px 14px;border-radius:8px;cursor:pointer;color:var(--soil)}
 .hint{color:var(--muted);font-size:13px;margin-top:8px}
 .result-card .summary{display:flex;align-items:center;gap:14px}
 .result-card .big{font-size:28px;font-weight:700;color:#0f172a}
