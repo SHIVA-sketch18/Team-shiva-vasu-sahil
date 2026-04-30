@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <title>Precision Farming Intelligence</title>
     <link rel="stylesheet" href="/static/style.css">
+    <meta name="description" content="AI-powered crop recommendations, irrigation advice, and yield prediction for precision farming">
   </head>
   <body>
     <header class="site-header">
@@ -16,39 +17,61 @@
             </svg>
           </span>Precision Farming Intelligence</h1>
         <p class="tag">Crop recommendations • Irrigation advice • Yield prediction</p>
+        <div class="auth-line">
+          {% if user %}
+            Signed in as <strong>{{ user }}</strong> • <a href="/logout">Logout</a>
+          {% else %}
+            <a href="/login">Login</a> to unlock analysis features
+          {% endif %}
+        </div>
       </div>
     </header>
 
     <main class="wrap grid">
       <section class="card form-card">
         <h2>Farm Details</h2>
-        <form action="/analyze" method="post" class="farm-form">
+        {% if error %}
+          <p class="error">{{ error }}</p>
+        {% endif %}
+        {% if not user %}
+          <p class="muted">Sign in first to run analysis.</p>
+        {% endif %}
+        <form action="/analyze" method="post" class="farm-form" id="farm-form">
           <div class="row">
             <label>Soil pH
-              <input name="soil_ph" type="number" step="0.1" value="6.5" required>
+              <input name="soil_ph" type="number" step="0.1" min="0" max="14" value="6.5" required>
+              <span class="field-hint">0-14 (7 = neutral)</span>
             </label>
             <label>Area (ha)
-              <input name="area" type="number" step="0.1" value="1.0" required>
+              <input name="area" type="number" step="0.1" min="0.1" value="1.0" required>
+              <span class="field-hint">Farm size in hectares</span>
             </label>
           </div>
           <div class="row">
             <label>Avg Temperature (°C)
-              <input name="avg_temp" type="number" step="0.1" value="25" required>
+              <input name="avg_temp" type="number" step="0.1" min="-20" max="60" value="25" required>
+              <span class="field-hint">Expected average</span>
             </label>
             <label>Avg Rainfall (mm)
-              <input name="avg_rainfall" type="number" step="0.1" value="50" required>
+              <input name="avg_rainfall" type="number" step="0.1" min="0" value="50" required>
+              <span class="field-hint">Annual rainfall</span>
             </label>
           </div>
           <div class="row">
             <label>Latitude
-              <input name="latitude" type="number" step="0.0001" value="0.0" required>
+              <input name="latitude" type="number" step="0.0001" min="-90" max="90" value="0.0" required>
+              <span class="field-hint">-90 to 90</span>
             </label>
             <label>Longitude
-              <input name="longitude" type="number" step="0.0001" value="0.0" required>
+              <input name="longitude" type="number" step="0.0001" min="-180" max="180" value="0.0" required>
+              <span class="field-hint">-180 to 180</span>
             </label>
           </div>
           <div class="actions">
-            <button type="submit" class="primary">Analyze</button>
+            <button type="submit" class="primary" {% if not user %}disabled{% endif %}>
+              <span class="btn-text">Analyze</span>
+              <span class="btn-loading" style="display:none;">Analyzing...</span>
+            </button>
             <button type="reset" class="ghost">Reset</button>
           </div>
         </form>
@@ -60,26 +83,65 @@
         {% if result %}
         <div class="summary">
           <div class="big">{{ result.recommended_crop }}</div>
-          <div class="meta">Predicted yield: <strong>{{ result.predicted_yield }}</strong></div>
+          <div class="meta">Predicted yield: <strong>{{ result.predicted_yield }} tons/ha</strong></div>
+          <div class="meta">Confidence: <strong>{{ result.prediction_confidence }}</strong></div>
         </div>
 
         <div class="advice">
-          <h3>Irrigation</h3>
+          <h3>💧 Irrigation</h3>
           <p>{{ result.irrigation_advice }}</p>
-          <h3>Weather</h3>
+          <h3>🌤️ Weather</h3>
           <p>{{ result.weather_insights.summary }}</p>
         </div>
 
-        <h3>Crop Probabilities</h3>
-        <div class="probs">
-          {% for crop, prob in result.crop_probs.items() %}
-            <div class="prob">
-              <div class="label">{{ crop }} <span class="percent">{{ "{:.1f}".format(prob*100) }}%</span></div>
-              <div class="progress" data-value="{{ prob }}"><div class="bar"></div></div>
-            </div>
+        {% if result.gemini_analysis %}
+        <div class="gemini-section">
+          <h3>🤖 AI Analysis</h3>
+          <p>{{ result.gemini_analysis }}</p>
+          {% if result.risk_factor %}
+          <div class="risk-badge {{ result.risk_factor }}">Risk: {{ result.risk_factor }}</div>
+          {% endif %}
+        </div>
+        {% endif %}
+
+        <h3>📋 AI Suggestions</h3>
+        <div class="suggestion-grid">
+          {% for advice in result.ai_suggestions %}
+            <article class="suggestion-card">
+              <div class="suggestion-head">
+                <div class="suggestion-title">{{ advice.title }}</div>
+                <span class="badge {{ advice.confidence|lower }}">{{ advice.confidence }} probability</span>
+              </div>
+              <p>{{ advice.detail }}</p>
+              <div class="suggestion-meta">
+                <span class="requirement">📌 {{ advice.requirement }}</span>
+                <span class="percent">{{ advice.probability }}%</span>
+              </div>
+              <div class="progress suggestion-progress" data-value="{{ advice.probability / 100 }}"><div class="bar"></div></div>
+            </article>
           {% endfor %}
         </div>
-        <div class="notes small">Results use a synthetic demo model — replace with real data for production.</div>
+
+        <h3>🌾 Crop Probabilities</h3>
+        <div class="crop-chip-row">
+          {% for crop in result.crop_insights %}
+            <button type="button" class="crop-chip {% if crop.name == result.recommended_crop %}active{% endif %}" data-name="{{ crop.name }}" data-reason="{{ crop.reason }}" data-note="{{ crop.note }}">
+              <span>{{ crop.name }}</span>
+              <strong>{{ crop.probability }}%</strong>
+            </button>
+          {% endfor %}
+        </div>
+        <div class="crop-detail-panel" id="crop-detail-panel">
+          <h4 id="crop-detail-title">Select a crop to learn more</h4>
+          <p id="crop-detail-text">Click any crop card above to see why that crop is more or less suitable for your farm.</p>
+        </div>
+        <div class="notes small">
+          {% if result.gemini_enhanced %}
+          ⚡ AI-enhanced results
+          {% else %}
+          📊 Results from local ML model
+          {% endif %}
+        </div>
         {% else %}
         <p class="muted">Submit farm details to get recommendations and insights.</p>
         {% endif %}
@@ -87,17 +149,53 @@
     </main>
 
     <footer class="site-footer">
-      <div class="wrap">Built with lightweight AI models • Local demo</div>
+      <div class="wrap">Precision Farming Intelligence v1.0 • Built with FastAPI & scikit-learn</div>
     </footer>
 
     <script>
       document.addEventListener('DOMContentLoaded', function(){
+        // Progress bar animation
         document.querySelectorAll('.progress').forEach(function(el){
           var val = parseFloat(el.dataset.value) || 0;
           var bar = el.querySelector('.bar');
           bar.style.width = '0%';
           setTimeout(function(){ bar.style.width = (val*100) + '%'; }, 120);
         });
+
+        // Crop chip selection
+        var cropChips = document.querySelectorAll('.crop-chip');
+        var detailTitle = document.getElementById('crop-detail-title');
+        var detailText = document.getElementById('crop-detail-text');
+
+        function selectCrop(button){
+          if (!button) return;
+          cropChips.forEach(function(btn){ btn.classList.remove('active'); });
+          button.classList.add('active');
+          detailTitle.textContent = button.dataset.name + ' suitability details';
+          detailText.textContent = button.dataset.reason + ' ' + button.dataset.note;
+        }
+
+        cropChips.forEach(function(button){
+          button.addEventListener('click', function(){ selectCrop(this); });
+        });
+
+        // Auto-select first active crop
+        if (cropChips.length) {
+          selectCrop(document.querySelector('.crop-chip.active') || cropChips[0]);
+        }
+
+        // Form submission loading state
+        var form = document.getElementById('farm-form');
+        if (form) {
+          form.addEventListener('submit', function() {
+            var btn = form.querySelector('button[type="submit"]');
+            var btnText = btn.querySelector('.btn-text');
+            var btnLoading = btn.querySelector('.btn-loading');
+            btnText.style.display = 'none';
+            btnLoading.style.display = 'inline';
+            btn.disabled = true;
+          });
+        }
       });
     </script>
   </body>

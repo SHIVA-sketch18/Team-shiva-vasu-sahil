@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Login - Precision Farming Intelligence</title>
+    <link rel="stylesheet" href="/static/style.css">
+    <meta name="description" content="Sign in to access crop recommendations and yield prediction">
+  </head>
+  <body>
+    <header class="site-header">
+      <div class="wrap">
+        <h1 class="brand">Precision Farming Intelligence</h1>
+        <p class="tag">Sign in or join to use the prediction console</p>
+      </div>
+    </header>
+
+    <main class="wrap auth-grid">
+      <section class="card login-card">
+        <h2>🔐 Login</h2>
+        {% if login_error %}
+          <p class="error">{{ login_error }}</p>
+        {% endif %}
+        <form action="/login" method="post" id="login-form">
+          <label>Username
+            <input name="username" type="text" required autofocus autocomplete="username">
+          </label>
+          <label>Password
+            <input name="password" type="password" required autocomplete="current-password">
+          </label>
+          <div class="actions">
+            <button type="submit" class="primary">Sign In</button>
+          </div>
+        </form>
+        <p class="hint">Demo: farmer / seed123</p>
+      </section>
+
+      <section class="card register-card">
+        <h2>📝 Create Account</h2>
+        {% if register_error %}
+          <p class="error">{{ register_error }}</p>
+        {% endif %}
+        {% if register_success %}
+          <p class="success">{{ register_success }}</p>
+        {% endif %}
+        <form action="/register" method="post" id="register-form">
+          <label>Username
+            <input name="reg_username" type="text" required autocomplete="username" minlength="3">
+          </label>
+          <label>Password
+            <input name="reg_password" type="password" required autocomplete="new-password" minlength="4">
+          </label>
+          <label>Confirm Password
+            <input name="reg_confirm" type="password" required autocomplete="new-password" minlength="4">
+          </label>
+          <div class="actions">
+            <button type="submit" class="primary">Create Account</button>
+          </div>
+        </form>
+        <p class="hint">Password must be at least 4 characters</p>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <div class="wrap">Precision Farming Intelligence v1.0 • Built with FastAPI & scikit-learn</div>
+    </footer>
+
+    <script>
+      document.addEventListener('DOMContentLoaded', function(){
+        // Password confirmation validation
+        var registerForm = document.getElementById('register-form');
+        if (registerForm) {
+          registerForm.addEventListener('submit', function(e) {
+            var password = registerForm.querySelector('input[name="reg_password"]').value;
+            var confirm = registerForm.querySelector('input[name="reg_confirm"]').value;
+            if (password !== confirm) {
+              e.preventDefault();
+              alert('Passwords do not match!');
+            }
+          });
+        }
+      });
+    </script>
+  </body>
+</html>
